@@ -1,0 +1,603 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#15171a">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Teclado">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+</head>
+<body>
+<title>Teclado de Bolso</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Semi+Condensed:wght@500;600;700&family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<style>
+/* Painel de sintetizador dos anos 80: metal grafite, serigrafia creme, botões coloridos.
+   Laranja = mão direita, azul = mão esquerda, amarelo = agora. A cor só aparece com esse significado. */
+:root{
+  --bg:#15171a; --panel:#1d2024; --panel-2:#272b30; --line:#363b42;
+  --ink:#f0ece2; --muted:#a7adb5;
+  --right:#ff8a3c; --left:#4fb3e8; --now:#f2c53d; --ok:#74d392; --on-color:#15171a;
+  --disp:"Saira Semi Condensed","Arial Narrow",system-ui,sans-serif;
+  --body:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --sl:env(safe-area-inset-left,0px); --sr:env(safe-area-inset-right,0px); --st:env(safe-area-inset-top,0px); --sb:env(safe-area-inset-bottom,0px);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 var(--body);overflow:hidden;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:2px solid var(--now);outline-offset:2px}
+h1,h2,h3{font-family:var(--disp);margin:0;line-height:1.1;text-wrap:balance}
+p{margin:0}
+a{color:var(--left)}
+.app{position:fixed;inset:0}
+
+/* ---- lista de músicas ---- */
+#lib{height:100%;overflow-y:auto;padding:calc(20px + var(--st)) calc(20px + var(--sr)) calc(32px + var(--sb)) calc(20px + var(--sl))}
+.wrap{max-width:680px;margin-inline:auto;display:flex;flex-direction:column;gap:24px}
+.brand h1{font-size:2rem;font-weight:700}
+.keysbar{display:flex;gap:4px;margin-bottom:14px}
+.keysbar i{height:12px;flex:0 0 26px;border-radius:2px;background:var(--panel-2)}
+.keysbar i:nth-child(1),.keysbar i:nth-child(3),.keysbar i:nth-child(5){background:var(--right)}
+.keysbar i:nth-child(6){background:var(--left)}
+.songs{display:flex;flex-direction:column;gap:12px}
+.song{display:grid;grid-template-columns:112px minmax(0,1fr);gap:14px;align-items:center;text-align:left;width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.song img{width:112px;aspect-ratio:16/10;object-fit:cover;border-radius:6px;background:var(--panel-2);display:block}
+.song b{display:block;font:700 1.2rem/1.15 var(--disp)}
+.song span{display:block;color:var(--muted);font-size:.9rem}
+.song .last{color:var(--ink);margin-top:4px}
+.more{color:var(--muted);max-width:56ch}
+.more b{color:var(--ink)}
+
+/* ---- tela de prática ---- */
+#play{height:100%;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto minmax(0,1fr) auto;grid-template-areas:"top" "video" "strip" "stage" "dock"}
+.top{grid-area:top;display:flex;align-items:center;gap:8px;padding:calc(6px + var(--st)) calc(10px + var(--sr)) 6px calc(6px + var(--sl))}
+.top h2{flex:1;min-width:0;font-size:1.05rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ico{width:44px;height:44px;flex:none;border:0;border-radius:8px;background:none;display:grid;place-items:center;padding:0}
+.ico svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.video{grid-area:video;position:relative;height:clamp(200px,26vh,340px);background:#000;margin-left:var(--sl);margin-right:var(--sr)}
+.video iframe,.video #yt{position:absolute;inset:0;width:100%;height:100%;border:0}
+.vmsg{position:absolute;inset:0;display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center;text-align:center;padding:16px;background:#000}
+.vmsg .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.strip{grid-area:strip;display:flex;gap:6px;overflow-x:auto;padding:8px calc(10px + var(--sr)) 8px calc(10px + var(--sl));scrollbar-width:none}
+.strip::-webkit-scrollbar{display:none}
+.sec{flex:none;position:relative;overflow:hidden;border:1px solid var(--line);border-radius:6px;background:var(--panel);padding:7px 11px;font:600 .86rem/1.1 var(--disp);color:var(--muted);white-space:nowrap}
+.sec i{position:absolute;left:0;bottom:0;height:3px;width:0;background:var(--now)}
+.sec[aria-current="true"]{color:var(--ink);border-color:var(--now);background:var(--panel-2)}
+.stage{grid-area:stage;position:relative;min-height:0;border-top:1px solid var(--line)}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none}
+.hud{position:absolute;top:8px;left:calc(10px + var(--sl));right:calc(10px + var(--sr));display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;gap:8px}
+.chord{background:rgba(21,23,26,.94);border-radius:6px;padding:5px 10px;font:700 1.5rem/1 var(--disp)}
+.chord small{font:600 .86rem/1 var(--disp);color:var(--muted);margin-left:8px}
+.nexts{background:rgba(21,23,26,.94);border-radius:6px;padding:7px 10px;font:600 .95rem/1.1 var(--disp);color:var(--ink);text-align:right}
+.nexts em{font-style:normal;color:var(--muted);font-weight:500;margin-right:4px}
+.score{color:var(--ok);display:block;margin-top:3px}
+.dock{grid-area:dock;background:var(--panel);border-top:1px solid var(--line);padding:8px calc(10px + var(--sr)) calc(8px + var(--sb)) calc(10px + var(--sl));display:flex;flex-direction:column;gap:8px}
+.row1,.row2{display:flex;align-items:center;gap:8px}
+.playb{flex:1;height:48px;border:0;border-radius:8px;background:var(--now);color:var(--on-color);font:700 1.05rem var(--disp);display:flex;align-items:center;justify-content:center;gap:8px;min-width:0;white-space:nowrap}
+.playb svg{width:20px;height:20px;fill:currentColor;flex:none}
+.sq{width:48px;height:48px;border:1px solid var(--line);background:var(--panel-2);border-radius:8px;color:var(--ink)}
+.sq[aria-pressed="true"]{border-color:var(--now);color:var(--now)}
+.seg{display:flex;flex:1;min-width:0;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--panel-2)}
+.seg button{flex:1 1 auto;min-width:0;min-height:40px;border:0;border-left:1px solid var(--line);background:none;padding:0 6px;font:600 .86rem/1.05 var(--disp);color:var(--muted);white-space:nowrap}
+.seg button:first-child{border-left:0}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--on-color)}
+.seg.speed{flex:0 0 auto}.seg.speed button{min-height:46px;padding:0 9px;font-variant-numeric:tabular-nums}
+.pick{flex:1;min-width:0;position:relative;display:block}
+.pick span{position:absolute;left:12px;top:5px;font:500 .72rem/1 var(--body);color:var(--muted);pointer-events:none}
+.pick select{appearance:none;-webkit-appearance:none;width:100%;height:46px;border:1px solid var(--line);border-radius:8px;background:var(--panel-2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a7adb5' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center/16px;padding:14px 30px 0 11px;font:600 1rem var(--disp);text-overflow:ellipsis}
+.btn{border:1px solid var(--line);background:var(--panel-2);border-radius:8px;min-height:44px;padding:0 14px;font:600 .95rem var(--disp);display:inline-flex;align-items:center;justify-content:center;text-decoration:none;color:var(--ink)}
+.btn.main{background:var(--now);border-color:var(--now);color:var(--on-color)}
+.toast{position:absolute;left:50%;bottom:calc(150px + var(--sb));transform:translateX(-50%);background:var(--ink);color:var(--on-color);border-radius:8px;padding:10px 14px;font-size:.95rem;max-width:min(92%,420px);width:max-content;z-index:5}
+
+@media (orientation:landscape) and (max-height:600px),(min-width:900px){
+  #play{grid-template-columns:calc(320px + var(--sl)) minmax(0,1fr);grid-template-rows:auto auto auto minmax(0,1fr);grid-template-areas:"top stage" "video stage" "strip stage" "dock stage"}
+  .top{padding:calc(2px + var(--st)) 6px 2px calc(4px + var(--sl))}
+  .video{height:200px;margin-right:0}
+  .strip{padding:6px 8px 6px calc(8px + var(--sl))}
+  .dock{border-top:0;background:none;padding:2px 8px calc(4px + var(--sb)) calc(8px + var(--sl));gap:6px;justify-content:flex-end}
+  .stage{border-top:0;border-left:1px solid var(--line);margin-right:var(--sr)}
+  .hud{left:10px;right:10px}
+}
+@media (orientation:landscape) and (max-height:600px){.playb span{display:none}.playb svg{width:24px;height:24px}}
+@media (orientation:landscape) and (max-height:400px){
+  .top .ico{height:36px}.playb,.sq{height:42px}.seg.speed button{min-height:40px}.pick select{height:42px}
+  .sec{padding:5px 10px}
+}
+/* celular baixo em pé: partes da música sobem para a linha do título e a pista ganha altura */
+@media (orientation:portrait) and (max-height:720px) and (max-width:899px){
+  #play{grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto auto minmax(0,1fr) auto;grid-template-areas:"back strip gear" "video video video" "stage stage stage" "dock dock dock"}
+  .top{display:contents}.top h2{display:none}
+  #back{grid-area:back;margin-top:var(--st)}#gear{grid-area:gear;margin-top:var(--st)}
+  .strip{padding:6px 4px;margin-top:var(--st)}.video{height:200px}
+}
+@media (max-width:350px){.seg.speed button{padding:0 6px}.playb svg{display:none}.sq{width:42px}}
+@media (min-width:900px) and (min-height:601px){
+  #play{grid-template-columns:calc(440px + var(--sl)) minmax(0,1fr)}
+  .video{height:248px}
+  .dock{justify-content:flex-start}
+}
+
+dialog{border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);padding:0;width:min(520px,calc(100vw - 24px));max-height:calc(100dvh - 40px - var(--st) - var(--sb));overflow:auto}
+dialog::backdrop{background:rgba(0,0,0,.66)}
+.dlg{padding:18px;display:flex;flex-direction:column;gap:20px}
+.dlg header{display:flex;justify-content:space-between;align-items:center}
+.dlg h3{font-size:1.05rem;font-weight:700;margin-bottom:8px}
+.dlg section{display:flex;flex-direction:column;gap:10px}
+.dlg section h3{margin:0}
+.hint{color:var(--muted);font-size:.92rem}
+.adj{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center}
+.adj output{font:700 1.15rem var(--disp);min-width:5.4em;text-align:center;font-variant-numeric:tabular-nums}
+.tap{min-height:72px;font-size:1.1rem}
+.chk{display:flex;align-items:center;gap:10px;min-height:44px}
+.chk input{width:22px;height:22px;accent-color:var(--now);flex:none}
+.src{margin:0;padding-left:18px;color:var(--muted);font-size:.9rem}
+</style>
+
+<div class="app">
+  <main id="lib">
+    <div class="wrap">
+      <header class="brand">
+        <div class="keysbar" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <h1>Teclado de Bolso</h1>
+      </header>
+      <div class="songs" id="songs"></div>
+      <p class="more" id="more"><b>Quer outra música?</b> Peça ao Claude pelo nome. Ela aparece nesta lista na próxima vez que você abrir o app com internet.</p>
+    </div>
+  </main>
+
+  <div id="play" hidden>
+    <div class="top">
+      <button class="ico" id="back" aria-label="Voltar às músicas"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <h2 id="ptitle"></h2>
+      <button class="ico" id="gear" aria-label="Ajustes e sincronia"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>
+    </div>
+    <div class="video" id="video"><div id="ythost"></div>
+      <div class="vmsg" id="vmsg" hidden><p id="vtxt"></p><div class="row"><button class="btn main" id="vsyn">Praticar sem vídeo</button><a class="btn" id="vopen" target="_blank" rel="noopener">Abrir no YouTube</a></div></div>
+    </div>
+    <nav class="strip" id="strip" aria-label="Partes da música"></nav>
+    <div class="stage" id="stage">
+      <canvas id="cv" role="img" aria-label="Pista com as notas caindo sobre o teclado"></canvas>
+      <div class="hud"><div class="chord" id="chord"></div><div class="nexts" id="nexts"></div></div>
+    </div>
+    <div class="dock">
+      <div class="row1">
+        <button class="ico sq" id="rew" aria-label="Voltar ao começo desta parte"><svg viewBox="0 0 24 24"><path d="M6 5v14M19 6l-9 6 9 6z"/></svg></button>
+        <button class="playb" id="playb"></button>
+        <button class="ico sq" id="loop" aria-label="Repetir esta parte" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M17 3l3 3-3 3M4 11V9a3 3 0 0 1 3-3h13M7 21l-3-3 3-3M20 13v2a3 3 0 0 1-3 3H4"/></svg></button>
+        <div class="seg speed" id="speed" role="group" aria-label="Velocidade"></div>
+      </div>
+      <div class="row2">
+        <label class="pick"><span>Modo</span><select id="mode"><option value="yt">Com vídeo</option><option value="syn">Sintetizador</option><option value="step">Passo a passo</option></select></label>
+        <label class="pick"><span>Tocar</span><select id="hand"><option value="one">Uma nota</option><option value="right">Mão direita</option><option value="both">Duas mãos</option></select></label>
+      </div>
+    </div>
+    <div class="toast" id="toast" role="status" hidden></div>
+  </div>
+
+  <dialog id="dlg" aria-label="Ajustes">
+    <div class="dlg">
+      <header><h2>Ajustes</h2><button class="ico" id="dclose" aria-label="Fechar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+      <section id="syncsec">
+        <h3>Sincronia com o vídeo</h3>
+        <p class="hint">Fone Bluetooth atrasa o som. Se as notas chegarem antes da música, atrase as notas.</p>
+        <div class="adj"><button class="btn" id="adjm">Adiantar notas</button><output id="adjv"></output><button class="btn" id="adjp">Atrasar notas</button></div>
+        <button class="btn tap" id="tap">Calibrar: toque aqui no ritmo da música</button>
+        <p class="hint" id="tapmsg">Com o vídeo tocando, bata 8 vezes junto com a bateria. O app calcula o ajuste.</p>
+      </section>
+      <section>
+        <h3>Notas</h3>
+        <div class="seg" id="names" role="group" aria-label="Nome das notas"></div>
+        <div class="seg" id="ahead" role="group" aria-label="Quanto da música aparece na pista"></div>
+      </section>
+      <section>
+        <h3>Som</h3>
+        <label class="chk"><input type="checkbox" id="guide"> Tocar também as notas da pista</label>
+        <label class="chk"><input type="checkbox" id="click"> Metrônomo</label>
+        <p class="hint">Sem som no iPhone no modo sintetizador? Confira se ele não está no silencioso.</p>
+      </section>
+      <section id="midisec">
+        <h3>Teclado MIDI</h3>
+        <p class="hint" id="midimsg"></p>
+        <button class="btn" id="midib">Conectar teclado</button>
+      </section>
+      <section>
+        <h3>Sobre esta música</h3>
+        <p class="hint" id="snote"></p>
+        <ul class="src" id="ssrc"></ul>
+        <p class="hint" id="ver"></p>
+      </section>
+    </div>
+  </dialog>
+</div>
+
+<script>
+'use strict';
+var APP_VERSION='1.0.0';
+var $=function(id){return document.getElementById(id);};
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+
+/* ---------- estado salvo ---------- */
+var S={mode:'yt',hand:'one',speed:1,names:'C',ahead:4,guide:false,click:false,adj:{},last:{}};
+try{Object.assign(S,JSON.parse(localStorage.getItem('teclado-de-bolso')||'{}'));}catch(e){}
+function save(){try{localStorage.setItem('teclado-de-bolso',JSON.stringify(S));}catch(e){}}
+
+/* ---------- nomes ---------- */
+var LET=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'],SOL=['Dó','Dó♯','Ré','Ré♯','Mi','Fá','Fá♯','Sol','Sol♯','Lá','Lá♯','Si'];
+function nm(m){return (S.names==='C'?LET:SOL)[m%12];}
+function chordName(c){
+  c=c.replace(/#/g,'♯'); if(S.names==='C') return c;
+  return c.replace(/^([A-G]♯?)/,function(a){return SOL[LET.indexOf(a)];}).replace(/\/([A-G]♯?)$/,function(_,a){return '/'+SOL[LET.indexOf(a)];});
+}
+function isBlack(m){return [1,3,6,8,10].indexOf(m%12)>=0;}
+
+/* ---------- música atual e linha do tempo ----------
+   Tudo é indexado pelo tempo do vídeo (s). bars[] traz o instante medido de cada compasso, então
+   as notas acompanham as variações de andamento da gravação. */
+var song=null, G=[], N=[], T=0, playing=false, loopOn=false, secI=0;
+function b2t(b){
+  var B=song.bars,m=song.meter,i=Math.max(0,Math.min(B.length-2,Math.floor(b/m)));
+  return B[i]+(b/m-i)*(B[i+1]-B[i]);
+}
+function t2b(t){
+  var B=song.bars,m=song.meter,lo=0,hi=B.length-2;
+  while(lo<hi){var k=(lo+hi+1)>>1; if(B[k]<=t) lo=k; else hi=k-1;}
+  return (lo+(t-B[lo])/(B[lo+1]-B[lo]))*m;
+}
+function build(){
+  var tr=song.tracks, src=[];
+  function add(list,h){for(var i=0;i<list.length;i++) src.push({b:list[i][0],m:list[i][2],h:h,t:b2t(list[i][0]),e:b2t(list[i][0]+list[i][1]),hit:0});}
+  if(S.hand==='one') add(tr.one,'R'); else { add(tr.right,'R'); if(S.hand==='both') add(tr.left,'L'); }
+  src.sort(function(a,b){return a.b-b.b||a.m-b.m;}); N=src; G=[];
+  src.forEach(function(n){var g=G[G.length-1]; if(!g||Math.abs(g.b-n.b)>1e-6) G.push(g={b:n.b,t:n.t,n:[]}); g.n.push(n);});
+  var lo=127,hi=0; src.forEach(function(n){lo=Math.min(lo,n.m); hi=Math.max(hi,n.m);});
+  while(lo%12!==0&&lo%12!==5) lo--; while(hi%12!==4&&hi%12!==11) hi++;
+  K.lo=lo; K.hi=hi; score={hit:0,miss:0,used:false,idx:0}; layout(); resync();
+}
+function gi(t){var lo=0,hi=G.length; while(lo<hi){var k=(lo+hi)>>1; if(G[k].t<t-1e-4) lo=k+1; else hi=k;} return lo;}
+function secStart(i){return song.bars[song.sections[i].bar];}
+function secEnd(i){var s=song.sections[i]; return song.bars[s.bar+s.bars];}
+function secAt(t){for(var i=song.sections.length-1;i>0;i--) if(t>=secStart(i)-.02) return i; return 0;}
+function endT(){return song.bars[song.bars.length-1];}
+
+/* ---------- som ---------- */
+var AC=null,master=null,voices=[];
+function ac(){
+  if(!AC){var C=window.AudioContext||window.webkitAudioContext; AC=new C(); master=AC.createGain(); master.gain.value=.9; var c=AC.createDynamicsCompressor(); master.connect(c); c.connect(AC.destination);}
+  if(AC.state!=='running') AC.resume(); return AC;
+}
+function synth(m,t,d,v){ // duas serras levemente desafinadas com filtro: timbre de sintetizador analógico
+  var g=AC.createGain(),f=AC.createBiquadFilter(),hz=440*Math.pow(2,(m-69)/12),o=[];
+  f.type='lowpass'; f.Q.value=1.2; f.frequency.setValueAtTime(Math.min(9000,hz*7),t); f.frequency.exponentialRampToValueAtTime(Math.min(5000,hz*3),t+.35);
+  g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(v,t+.008); g.gain.setTargetAtTime(v*.7,t+.01,.25); g.gain.setTargetAtTime(0,t+d,.05);
+  [-6,6].forEach(function(c){var s=AC.createOscillator(); s.type='sawtooth'; s.frequency.value=hz; s.detune.value=c; s.connect(f); s.start(t); s.stop(t+d+.4); o.push(s);});
+  f.connect(g); g.connect(master); var vo={g:g,o:o,end:t+d+.4}; voices.push(vo); return vo;
+}
+function tick(t,acc){var o=AC.createOscillator(),g=AC.createGain(); o.frequency.value=acc?1700:1150; g.gain.setValueAtTime(.22,t); g.gain.exponentialRampToValueAtTime(.001,t+.05); o.connect(g); g.connect(master); o.start(t); o.stop(t+.06); voices.push({g:g,o:[o],end:t+.06});}
+function hush(){if(!AC) return; var n=AC.currentTime; voices.forEach(function(v){if(v.end>n){try{v.g.gain.cancelScheduledValues(n); v.g.gain.setTargetAtTime(0,n,.02); v.o.forEach(function(o){o.stop(n+.12);});}catch(e){}}}); voices=[];}
+var sched={g:0,b:0};
+function resync(){ if(!song) return; hush(); sched.g=gi(T); sched.b=Math.ceil(t2b(T)-1e-3); }
+function pump(){ // agenda 150 ms à frente, no relógio do áudio
+  if(!playing||!song||S.mode==='step') return;
+  var notes=S.mode==='syn'||S.guide, clk=S.click; if(!notes&&!clk&&!(S.mode==='syn'&&count)) return;
+  ac(); var now=AC.currentTime,lim=T+.15*S.speed;
+  while(sched.g<G.length&&G[sched.g].t<lim){var g=G[sched.g++]; if(notes&&g.t>T-.05) g.n.forEach(function(n){synth(n.m,Math.max(now,now+(g.t-T)/S.speed),Math.max(.06,(n.e-n.t)/S.speed-.05),n.h==='L'?.13:.1);});}
+  while(b2t(sched.b)<lim){var b=sched.b++,t=b2t(b); if(t>T-.05&&(clk||(count&&t<count-1e-3))) tick(Math.max(now,now+(t-T)/S.speed),b%song.meter===0);}
+  voices=voices.filter(function(v){return v.end>now;});
+}
+setInterval(pump,40);
+
+/* ---------- vídeo do YouTube ---------- */
+var Y={p:null,ready:false,state:-1,pos:0,off:0,tgt:0,obs:[],last:-1,frame:0,rate:1,seekAt:-1e9,seekTo:0,apiAsked:false,timer:0};
+function ytClk(){return performance.now()/1000*Y.rate;}
+function ytNow(){return Y.state===1?Y.off+ytClk():Y.pos;}
+function ytHold(t){Y.pos=t; Y.off=Y.tgt=t-ytClk(); Y.obs=[];} // fixa o relógio neste ponto
+/* O player informa o tempo em degraus de ~250 ms e sempre com algum atraso, nunca adiantado.
+   Então, das últimas 8 leituras, a que dá o relógio mais à frente é a mais fiel (mesma ideia do NTP). */
+function ytSample(){
+  if(!Y.ready||!Y.p.getCurrentTime) return;
+  var now=performance.now(),dt=Math.min(.1,(now-Y.frame)/1000),t=Y.p.getCurrentTime(); Y.frame=now;
+  if(typeof t==='number'&&t!==Y.last&&!(now-Y.seekAt<1500&&Math.abs(t-Y.seekTo)>1)){ // ignora sobra de antes do salto
+    Y.last=t; if(Y.state!==1){Y.pos=t; return;}
+    Y.obs.push(t-ytClk()); if(Y.obs.length>8) Y.obs.shift(); Y.tgt=Math.max.apply(null,Y.obs);
+    if(Math.abs(Y.tgt-Y.off)>.25) Y.off=Y.tgt;
+  }
+  Y.off+=(Y.tgt-Y.off)*Math.min(1,dt*5);
+}
+function vmsg(txt){$('vmsg').hidden=!txt; $('vtxt').textContent=txt||'';}
+function ytLoad(){
+  if(!song||S.mode!=='yt') return;
+  $('vopen').href='https://www.youtube.com/watch?v='+song.youtube.id; vmsg('');
+  if(Y.p&&Y.id===song.youtube.id) return;
+  if(!navigator.onLine){vmsg('Sem internet. O vídeo precisa de conexão, mas dá para praticar com o sintetizador.'); return;}
+  if(!(window.YT&&YT.Player)){
+    if(!Y.apiAsked){Y.apiAsked=true; window.onYouTubeIframeAPIReady=ytLoad;
+      var s=document.createElement('script'); s.src='https://www.youtube.com/iframe_api';
+      s.onerror=function(){Y.apiAsked=false; vmsg('Não consegui carregar o YouTube.');}; document.head.appendChild(s);}
+    return;
+  }
+  ytDrop(); Y.id=song.youtube.id; $('ythost').innerHTML='<div id="yt"></div>';
+  Y.p=new YT.Player('yt',{videoId:Y.id,width:'100%',height:'100%',playerVars:{playsinline:1,rel:0,modestbranding:1,origin:location.origin},events:{
+    onReady:function(){Y.ready=true; Y.p.setPlaybackRate(S.speed); if(T>1) ytSeek(T,true);},
+    onStateChange:function(e){
+      var was=ytNow(); Y.state=e.data; clearTimeout(Y.timer);
+      ytHold(was); if(e.data===1){ if(S.mode!=='yt'){Y.p.pauseVideo(); return;}
+        var d=Y.p.getDuration&&Y.p.getDuration(); if(d&&song.youtube.duration&&Math.abs(d-song.youtube.duration)>1.5&&!Y.warned){Y.warned=true; toast('Este vídeo tem duração diferente da medida. Se as notas saírem do ritmo, calibre em Ajustes.');}
+        if(!playing){playing=true; resync(); wake(true); paint();}
+      } else {if(S.mode==='yt'&&e.data!==3&&playing){playing=false; hush(); wake(false); paint();} }
+    },
+    onPlaybackRateChange:function(e){var t=ytNow(); Y.rate=e.data; ytHold(t);},
+    onError:function(e){playing=false; paint(); vmsg(e.data===100?'Este vídeo saiu do ar no YouTube.':'O YouTube não deixou tocar o vídeo aqui (erro '+e.data+').');}
+  }});
+}
+function ytDrop(){if(Y.p){try{Y.p.destroy();}catch(e){}} Y.p=null; Y.ready=false; Y.state=-1; Y.pos=0; Y.obs=[]; Y.last=-1; Y.id=null; Y.warned=false; $('ythost').innerHTML='';}
+function adj(){return (S.adj[song.id]||0)/1000;}
+function ytSeek(t,quiet){ // o tempo do vídeo é o da música mais o ajuste de sincronia
+  var v=Math.max(0,t+adj()); ytHold(v); Y.seekAt=performance.now(); Y.seekTo=v;
+  if(Y.ready&&(!quiet||Y.state===2||Y.state===1)) Y.p.seekTo(v,true); else Y.pending=v;
+}
+
+/* ---------- transporte ---------- */
+var syn0=0,synT=0,count=0,step={i:0,from:0,at:0,got:{},wait:false};
+function start(){
+  if(S.mode==='yt'){
+    if(!Y.ready){ytLoad(); toast('Carregando o vídeo…'); return;}
+    if(Y.pending!=null){Y.p.seekTo(Y.pending,true); Y.pending=null;}
+    if(T>=endT()-.2) seek(0);
+    Y.p.playVideo(); Y.timer=setTimeout(function(){if(Y.state!==1&&Y.state!==3&&S.mode==='yt') toast('Toque no vídeo para começar.');},1800); return;
+  }
+  ac();
+  if(S.mode==='step'){stepGo(1); return;}
+  if(T>=endT()-.2) T=loopOn?secStart(secI):0;
+  count=T; var b=t2b(T); T=b2t(b-song.meter); // um compasso de contagem
+  if(count<song.bars[0]) {count=song.bars[0]; T=b2t(-song.meter);}
+  syn0=AC.currentTime+.08; synT=T; playing=true; resync(); wake(true); paint();
+}
+function stop(){
+  if(S.mode==='yt'&&Y.ready&&Y.state!==2) Y.p.pauseVideo();
+  playing=false; count=0; hush(); wake(false); paint();
+}
+function seek(t,i){
+  T=Math.max(0,t); secI=i==null?secAt(T):i; score.idx=gi(T);
+  if(S.mode==='yt') ytSeek(T);
+  if(S.mode==='syn'){count=0; if(playing){syn0=AC.currentTime; synT=T;}}
+  if(S.mode==='step') stepAt(gi(T));
+  for(var k=score.idx;k<N.length;k++) if(N[k].t>=T) N[k].hit=0;
+  resync(); paint();
+}
+function lead(i){var b=song.sections[i].bar; return b2t(Math.max(0,b-1)*song.meter);} // entra um compasso antes
+function goSec(i){var play=playing; if(S.mode==='yt') seek(lead(i),i); else {if(play&&S.mode==='syn') stop(); T=secStart(i); seek(T,i); if(play&&S.mode==='syn') start();}}
+function clock(){
+  if(!song) return;
+  if(S.mode==='yt'){ytSample(); if(playing||Y.state===2||Y.state===3) T=ytNow()-adj();}
+  else if(S.mode==='syn'){if(playing) T=synT+Math.max(0,AC.currentTime-syn0)*S.speed; if(count&&T>=count) count=0;}
+  else {var k=Math.min(1,(performance.now()-step.at)/220); k=1-(1-k)*(1-k); if(G[step.i]) T=step.from+(G[step.i].t-step.from)*k;}
+  if(S.mode!=='step'&&playing){
+    if(loopOn&&T>=secEnd(secI)-.03){ if(S.mode==='yt') seek(lead(secI),secI); else {T=secStart(secI); hush(); syn0=AC.currentTime; synT=T; resync(); score.idx=gi(T); for(var q=0;q<N.length;q++) if(N[q].t>=T) N[q].hit=0;} }
+    else if(!loopOn){var i=secAt(T); if(i!==secI&&!(i===secI-1&&T>=lead(secI)-.3)) secI=i;} // no compasso de entrada a parte já é a escolhida
+    if(T>endT()+.6&&!loopOn){stop(); finish();}
+    judge();
+  }
+}
+
+/* passo a passo: a música espera você */
+function stepAt(i){step.i=Math.max(0,Math.min(G.length-1,i)); step.from=T; step.at=performance.now(); step.got={}; if(!loopOn&&G[step.i]) secI=secAt(G[step.i].t);}
+function stepGo(sound){
+  var g=G[step.i]; if(!g) return; if(sound){ac(); g.n.forEach(function(n){synth(n.m,AC.currentTime,Math.min(1.2,n.e-n.t),.1); flash[n.m]=performance.now();});}
+  var i=step.i+1; if(loopOn&&(i>=G.length||G[i].t>=secEnd(secI)-.01)) {T=secStart(secI)-.4; i=gi(secStart(secI));}
+  else if(i>=G.length){T=0; i=0; toast('Fim da música. Voltando ao começo.');}
+  stepAt(i); paint();
+}
+
+/* ---------- o que você toca (tela ou MIDI) ---------- */
+var held={},flash={},score={hit:0,miss:0,used:false,idx:0},WIN=.18;
+function down(m){
+  ac(); if(held[m]) up(m); held[m]={v:synth(m,AC.currentTime,30,.12)};
+  if(!song) return; score.used=true;
+  if(S.mode==='step'){
+    var g=G[step.i]; if(!g) return; var ok=g.n.some(function(n){return n.m%12===m%12;}); held[m].ok=ok; if(ok) step.got[m%12]=1;
+    if(g.n.every(function(n){return step.got[n.m%12];})) setTimeout(function(){stepGo(0);},90);
+    return;
+  }
+  if(!playing) return;
+  for(var i=gi(T-WIN);i<G.length&&G[i].t<=T+WIN;i++) for(var j=0;j<G[i].n.length;j++){var n=G[i].n[j]; if(!n.hit&&n.m%12===m%12){n.hit=1; score.hit++; held[m].ok=true; return;}}
+}
+function up(m){var h=held[m]; if(!h) return; delete held[m]; try{var n=AC.currentTime; h.v.g.gain.cancelScheduledValues(n); h.v.g.gain.setTargetAtTime(0,n,.05); h.v.o.forEach(function(o){o.stop(n+.3);});}catch(e){}}
+function judge(){while(score.idx<G.length&&G[score.idx].t<T-WIN){G[score.idx].n.forEach(function(n){if(!n.hit) score.miss++;}); score.idx++;}}
+function pct(){var t=score.hit+score.miss; return t?Math.round(100*score.hit/t):0;}
+function finish(){if(score.used&&score.hit){S.last[song.id]={p:pct(),h:S.hand}; save(); toast('Fim! Você acertou '+pct()+'% das notas.');}}
+
+/* ---------- desenho ---------- */
+var cv=$('cv'),cx=cv.getContext('2d'),W=0,H=0,K={lo:60,hi:83,x:{},w:{},kh:100,hitY:0,whites:[]};
+var C={}; (function(){var s=getComputedStyle(document.documentElement); ['bg','panel','panel-2','line','ink','muted','right','left','now','ok','on-color'].forEach(function(k){C[k]=s.getPropertyValue('--'+k).trim();});})();
+function layout(){
+  var r=$('stage').getBoundingClientRect(); if(!r.width) return; var d=Math.min(2.5,window.devicePixelRatio||1);
+  W=r.width; H=r.height; cv.width=Math.round(W*d); cv.height=Math.round(H*d); cx.setTransform(d,0,0,d,0,0);
+  K.kh=Math.max(68,Math.min(150,H*.3)); K.hitY=H-K.kh; K.whites=[]; K.x={}; K.w={};
+  for(var m=K.lo;m<=K.hi;m++) if(!isBlack(m)) K.whites.push(m);
+  var w=W/K.whites.length; K.ww=w; K.whites.forEach(function(m,i){K.x[m]=i*w; K.w[m]=w;});
+  for(m=K.lo;m<=K.hi;m++) if(isBlack(m)){K.w[m]=w*.64; K.x[m]=K.x[m-1]+w-K.w[m]/2;}
+}
+function rr(x,y,w,h,r){r=Math.min(r,w/2,h/2); cx.beginPath(); cx.moveTo(x+r,y); cx.arcTo(x+w,y,x+w,y+h,r); cx.arcTo(x+w,y+h,x,y+h,r); cx.arcTo(x,y+h,x,y,r); cx.arcTo(x,y,x+w,y,r); cx.closePath();}
+function fnt(px,w){cx.font=(w||700)+' '+px+'px "Saira Semi Condensed","Arial Narrow",sans-serif';}
+function draw(){
+  if(!song||!W) return; var hy=K.hitY,ahead=Math.min(S.ahead,hy/48),pps=hy/ahead,m,i,now=performance.now();
+  cx.fillStyle=C.bg; cx.fillRect(0,0,W,H);
+  cx.fillStyle=C.panel; for(m=K.lo;m<=K.hi;m++) if(isBlack(m)) cx.fillRect(K.x[m],0,K.w[m],hy);
+  cx.fillStyle=C.line; K.whites.forEach(function(k){if(k%12===0||k%12===5) cx.fillRect(Math.round(K.x[k]),0,1,hy);});
+  // linhas de tempo e de compasso
+  var b0=Math.ceil(t2b(T)-1e-6),b1=t2b(T+ahead); cx.textBaseline='alphabetic';
+  for(var b=b0;b<=b1;b++){var y=hy-(b2t(b)-T)*pps,bar=b%song.meter===0; cx.fillStyle=bar?'#59606a':C['panel-2']; cx.fillRect(0,Math.round(y),W,1);
+    if(bar&&b>=0){var si=song.sections.findIndex(function(s){return s.bar*song.meter===b;}); if(si>=0){cx.fillStyle=C.now; cx.fillRect(0,Math.round(y)-1,W,2); fnt(14,600); cx.textAlign='left'; cx.fillText(song.sections[si].name,8,y-7);}}}
+  // notas
+  var on={},nx=[],g0=S.mode==='step'?step.i:gi(T+.001);
+  for(i=0;i<3&&g0+i<G.length;i++) nx.push(G[g0+i]);
+  function tile(n){
+    var y1=hy-(n.t-T)*pps,y2=hy-(n.e-T)*pps+3; if(n.t-T>ahead) return;
+    if(T>=n.t-.004&&T<n.e-.07) on[n.m]=n;
+    if(y2>=hy) return; var bot=Math.min(y1,hy),h=Math.max(8,bot-y2),x=K.x[n.m]+1.5,w=K.w[n.m]-3,col=n.h==='L'?C.left:C.right;
+    rr(x,bot-h,w,h,6); cx.fillStyle=n.hit?C.ok:col; cx.fill();
+    if(isBlack(n.m)){cx.lineWidth=2; cx.strokeStyle=C.ink; cx.stroke();}
+    if(h>=16){var tx=nm(n.m),px=Math.min(17,w*.62); if(tx.length>2) px=Math.min(px,w*.44); px=Math.max(10,px); fnt(px); cx.fillStyle=C['on-color']; cx.textAlign='center'; cx.fillText(tx,x+w/2,bot-6);}
+  }
+  var st=gi(T-12); for(i=st;i<G.length&&G[i].t<T+ahead;i++) for(var j=0;j<G[i].n.length;j++) if(!isBlack(G[i].n[j].m)) tile(G[i].n[j]);
+  for(i=st;i<G.length&&G[i].t<T+ahead;i++) for(j=0;j<G[i].n.length;j++) if(isBlack(G[i].n[j].m)) tile(G[i].n[j]);
+  // teclado: cheia = toque agora; enchendo = é a próxima; ponto = vem depois
+  var fill={},dot={}; if(nx[0]){var p=S.mode==='step'?1:Math.max(0,1-(nx[0].t-T)/1.2); nx[0].n.forEach(function(n){fill[n.m]={p:p,c:n.h==='L'?C.left:C.right};});}
+  if(nx[1]) nx[1].n.forEach(function(n){if(!fill[n.m]) dot[n.m]=n.h==='L'?C.left:C.right;});
+  function key(k){
+    var bl=isBlack(k),x=K.x[k],w=K.w[k],h=bl?K.kh*.6:K.kh,r=bl?3:5,a=on[k],hd=held[k],fl=flash[k]&&now-flash[k]<180;
+    rr(x+(bl?0:.75),hy-6,w-(bl?0:1.5),h+(bl?6:4),r); cx.fillStyle=bl?'#0b0c0e':'#e9e5da'; cx.fill();
+    if(bl){cx.lineWidth=1; cx.strokeStyle='#4a5058'; cx.stroke();}
+    cx.save(); cx.clip();
+    if(a||fl){cx.fillStyle=a?(a.h==='L'?C.left:C.right):C.right; cx.fillRect(x,hy-6,w,h+8);}
+    else if(fill[k]&&fill[k].p>0){cx.globalAlpha=.75; cx.fillStyle=fill[k].c; var fh=h*fill[k].p; cx.fillRect(x,hy+h-fh,w,fh+4); cx.globalAlpha=1;}
+    if(hd){cx.fillStyle=hd.ok?C.ok:'#b9bec5'; cx.fillRect(x,hy+h*.5,w,h*.5+4);}
+    cx.restore();
+    if(fill[k]&&!a){rr(x+2,hy-4,w-4,h+(bl?2:0),r); cx.lineWidth=3; cx.strokeStyle=fill[k].c; cx.stroke();}
+    if(dot[k]&&!a){cx.beginPath(); cx.arc(x+w/2,hy+h-(bl?12:30),Math.min(5,w*.18),0,7); cx.fillStyle=dot[k]; cx.fill();}
+    var big=a||fill[k]; if(!bl||big){fnt(big?Math.min(16,w*(nm(k).length>2?.42:.62)):Math.min(12,w*.42),big?700:500); cx.textAlign='center'; cx.fillStyle=bl?(a||fill[k]&&fill[k].p>.5?C['on-color']:C.ink):(big?C['on-color']:'#6b6e73'); cx.fillText(nm(k),x+w/2,hy+h-9);}
+  }
+  for(m=K.lo;m<=K.hi;m++) if(!isBlack(m)) key(m); for(m=K.lo;m<=K.hi;m++) if(isBlack(m)) key(m);
+  cx.fillStyle=C.now; cx.fillRect(0,hy-8,W,3);
+  if(count&&playing&&S.mode==='syn'){var left=Math.ceil(t2b(count)-t2b(T)-1e-6); if(left>0){fnt(84); cx.textAlign='center'; cx.fillStyle=C.now; cx.fillText(left,W/2,hy*.55);}}
+}
+var hudKey='';
+function hud(){
+  if(!song) return; var b=t2b(Math.max(T,song.bars[0]))+.02,c=song.chords,i=0; if(S.mode==='step'&&G[step.i]) b=G[step.i].b+.02;
+  while(i<c.length-1&&c[i+1][0]<=b) i++; var j=i+1; while(j<c.length&&(!c[j][2]||c[j][2]===c[i][2])) j++;
+  var g=S.mode==='step'?step.i:gi(T+.001),ups=[]; for(var k=g;k<G.length&&ups.length<(S.hand==='one'?4:2);k++) ups.push(G[k].n.map(function(n){return nm(n.m);}).join('+'));
+  var sc=score.used&&score.hit+score.miss>0&&S.mode!=='step'?pct():-1,key=[i,j,g,sc,S.names,S.hand,secI].join();
+  if(key!==hudKey){hudKey=key; $('chord').innerHTML=(c[i][2]?esc(chordName(c[i][2])):'pausa')+(c[j]?'<small>depois '+esc(chordName(c[j][2]))+'</small>':'');
+    $('nexts').innerHTML=(ups.length?'<em>'+(S.mode==='step'?'Toque':'Próximas')+'</em>'+esc(ups.join('  ·  ')):'')+(sc>=0?'<span class="score">'+sc+'% de acerto</span>':'');}
+  var ch=$('strip').children; for(k=0;k<ch.length;k++){var cur=k===secI; if((ch[k].getAttribute('aria-current')==='true')!==cur){ch[k].setAttribute('aria-current',cur); if(cur) $('strip').scrollTo({left:ch[k].offsetLeft-$('strip').offsetLeft-60,behavior:'smooth'});}
+    ch[k].firstElementChild.style.width=cur?Math.max(0,Math.min(100,100*(T-secStart(k))/(secEnd(k)-secStart(k))))+'%':'0';}
+}
+(function frame(){requestAnimationFrame(frame); if(!song) return; clock(); draw(); hud();})();
+
+/* ---------- controles ---------- */
+var IC={play:'<svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg>',pause:'<svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>',next:'<svg viewBox="0 0 24 24"><path d="M5 4l10 8-10 8zM17 4h3v16h-3z"/></svg>'};
+function seg(id,opts,val,fn){var el=$(id); el.innerHTML=opts.map(function(o){return '<button type="button" data-v="'+o[0]+'" aria-pressed="'+(String(val)===String(o[0]))+'">'+o[1]+'</button>';}).join('');
+  el.onclick=function(e){var b=e.target.closest('button'); if(b) fn(b.dataset.v);};}
+function paint(){
+  if(!song) return; var pb=S.mode==='step'?['next','Próxima nota']:playing?['pause','Pausar']:['play','Tocar']; $('playb').innerHTML=IC[pb[0]]+'<span>'+pb[1]+'</span>'; $('playb').setAttribute('aria-label',pb[1]);
+  $('loop').setAttribute('aria-pressed',loopOn); $('video').hidden=S.mode!=='yt'; $('speed').hidden=S.mode==='step'; $('syncsec').hidden=S.mode!=='yt';
+  seg('speed',[[.5,'50%'],[.75,'75%'],[1,'100%']],S.speed,setSpeed);
+  $('mode').value=S.mode; $('hand').value=S.hand;
+}
+function setSpeed(v){v=+v; if(S.mode==='syn'&&playing){synT=T; syn0=AC.currentTime;} S.speed=v; save(); if(Y.ready) Y.p.setPlaybackRate(v); resync(); paint();}
+function setMode(v){
+  if(v===S.mode) return; var t=Math.max(0,T); stop(); S.mode=v; save(); T=t; count=0; paint(); requestAnimationFrame(layout);
+  if(v==='yt'){ytLoad(); ytSeek(T,true);} if(v==='step') stepAt(gi(T-.05)); resync();
+}
+$('mode').onchange=function(){setMode(this.value); this.blur();};
+$('hand').onchange=function(){S.hand=this.value; save(); var t=T; build(); if(S.mode==='step') stepAt(gi(t)); paint(); this.blur();};
+$('playb').onclick=function(){if(S.mode==='step') stepGo(1); else if(playing) stop(); else start();};
+$('rew').onclick=function(){if(S.mode==='step'&&G[step.i]&&G[step.i].t-secStart(secI)<.05&&secI>0&&!loopOn) goSec(secI-1); else goSec(secI);};
+$('loop').onclick=function(){loopOn=!loopOn; if(loopOn) secI=secAt(T); paint(); toast(loopOn?'Repetindo: '+song.sections[secI].name:'Repetição desligada');};
+$('strip').onclick=function(e){var b=e.target.closest('button'); if(b) goSec(+b.dataset.i);};
+$('vsyn').onclick=function(){setMode('syn');};
+$('back').onclick=function(){location.hash='';};
+var tt=0; function toast(m){var t=$('toast'); t.textContent=m; t.hidden=false; clearTimeout(tt); tt=setTimeout(function(){t.hidden=true;},3600);}
+var ptr={};
+function keyAt(e){var r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top; if(y<K.hitY-6) return null; var m;
+  if(y<K.hitY+K.kh*.6) for(m=K.lo;m<=K.hi;m++) if(isBlack(m)&&x>=K.x[m]&&x<K.x[m]+K.w[m]) return m;
+  return K.whites[Math.max(0,Math.min(K.whites.length-1,Math.floor(x/K.ww)))];}
+cv.addEventListener('pointerdown',function(e){e.preventDefault(); var k=keyAt(e); if(k==null){if(S.mode==='step') stepGo(1); return;} ptr[e.pointerId]=k; down(k);});
+function pend(e){if(ptr[e.pointerId]!=null){up(ptr[e.pointerId]); delete ptr[e.pointerId];}}
+['pointerup','pointercancel'].forEach(function(t){window.addEventListener(t,pend);});
+document.addEventListener('keydown',function(e){if(!song||$('dlg').open||/INPUT|SELECT|BUTTON|A/.test(e.target.tagName)&&e.key!==' ') return;
+  if(e.key===' '){if(e.target.tagName==='BUTTON') return; e.preventDefault(); $('playb').click();} else if(e.key==='ArrowRight') goSec(Math.min(song.sections.length-1,secI+1)); else if(e.key==='ArrowLeft') goSec(Math.max(0,secI-1));});
+
+/* ajustes */
+$('gear').onclick=function(){dlg(); $('dlg').showModal();}; $('dclose').onclick=function(){$('dlg').close();};
+$('dlg').addEventListener('click',function(e){if(e.target===$('dlg')) $('dlg').close();});
+function dlg(){
+  var a=S.adj[song.id]||0; $('adjv').textContent=a?(a>0?'+':'−')+Math.abs(a)+' ms':'sem ajuste';
+  seg('names',[['C','C D E'],['Do','Dó Ré Mi']],S.names,function(v){S.names=v; save(); dlg();});
+  seg('ahead',[[6,'Ver mais notas'],[4,'Normal'],[2.5,'Notas maiores']],S.ahead,function(v){S.ahead=+v; save(); dlg();});
+  $('guide').checked=S.guide; $('click').checked=S.click; $('snote').textContent=song.note; $('ssrc').innerHTML=song.sources.map(function(s){return '<li>'+esc(s)+'</li>';}).join('');
+  $('ver').textContent='Teclado de Bolso '+APP_VERSION;
+  $('midimsg').textContent=navigator.requestMIDIAccess?(midi?'Conectado: '+midi:'Ligue o teclado por USB ou Bluetooth para o app marcar seus acertos.'):'Este navegador não lê teclados MIDI (é o caso do iPhone). No Android e no computador, use o Chrome.';
+  $('midib').hidden=!navigator.requestMIDIAccess;
+}
+function setAdj(v){S.adj[song.id]=Math.max(-600,Math.min(600,Math.round(v))); save(); dlg();}
+$('adjm').onclick=function(){setAdj((S.adj[song.id]||0)-20);}; $('adjp').onclick=function(){setAdj((S.adj[song.id]||0)+20);};
+var taps=[];
+$('tap').addEventListener('pointerdown',function(){
+  if(S.mode!=='yt'||Y.state!==1){$('tapmsg').textContent='O vídeo está parado. Feche, toque em Tocar e volte aqui.'; return;}
+  var now=performance.now(),v=ytNow(); if(taps.length&&now-taps[taps.length-1].n>2500) taps=[];
+  var b=Math.round(t2b(v)),d=v-b2t(b); taps.push({n:now,d:d});
+  if(taps.length<8){$('tapmsg').textContent='Continue: '+taps.length+' de 8'; return;}
+  // média circular: uma batida adiantada ou atrasada demais não vira o sinal
+  var per=60/song.bpm,x=0,y=0; taps.forEach(function(q){x+=Math.cos(q.d/per*2*Math.PI); y+=Math.sin(q.d/per*2*Math.PI);});
+  var tight=Math.hypot(x,y)/taps.length,r=Math.atan2(y,x)/(2*Math.PI)*per*1000; taps=[];
+  if(tight<.75){$('tapmsg').textContent='As batidas ficaram irregulares demais para calcular. Tente de novo.'; return;}
+  setAdj(r); $('tapmsg').textContent='Pronto: '+$('adjv').textContent+'. Refaça se quiser conferir.';
+});
+$('guide').onchange=function(){S.guide=this.checked; save(); if(S.guide) ac(); resync();}; $('click').onchange=function(){S.click=this.checked; save(); if(S.click) ac(); resync();};
+
+/* teclado MIDI, tela acesa */
+var midi='';
+$('midib').onclick=function(){navigator.requestMIDIAccess().then(function(a){
+  function hook(){var n=[]; a.inputs.forEach(function(i){n.push(i.name); i.onmidimessage=function(e){var c=e.data[0]&0xf0; if(c===0x90&&e.data[2]) down(e.data[1]); else if(c===0x80||c===0x90) up(e.data[1]);};}); midi=n.join(', '); dlg(); if(!midi) $('midimsg').textContent='Nenhum teclado encontrado. Confira o cabo e se ele está ligado.';}
+  a.onstatechange=hook; hook();},function(){$('midimsg').textContent='O navegador negou o acesso ao teclado MIDI. Libere nas permissões do site.';});};
+var wl=null; function wake(on){try{if(on&&navigator.wakeLock) navigator.wakeLock.request('screen').then(function(w){wl=w;},function(){}); else if(wl){wl.release(); wl=null;}}catch(e){}}
+document.addEventListener('visibilitychange',function(){if(document.hidden){if(playing&&S.mode==='syn') stop();} else if(playing) wake(true);});
+window.addEventListener('app-fit',layout); window.addEventListener('resize',layout); if(window.ResizeObserver) new ResizeObserver(layout).observe($('stage'));
+
+/* ---------- navegação ---------- */
+var LIST=[];
+function clk(s){return Math.floor(s/60)+':'+('0'+s%60).slice(-2);}
+function renderLib(){
+  $('songs').innerHTML=LIST.map(function(s){var l=S.last[s.id]; return '<button class="song" data-id="'+esc(s.id)+'"><img alt="" src="https://i.ytimg.com/vi/'+esc(s.thumb)+'/mqdefault.jpg" onerror="this.style.visibility=\'hidden\'"><div><b>'+esc(s.title)+'</b><span>'+esc(s.artist)+'</span><span>'+esc(s.key)+', '+s.bpm+' BPM, '+clk(s.seconds)+'</span>'+(l?'<span class="last">Última vez: '+l.p+'% de acerto</span>':'')+'</div></button>';}).join('');
+}
+$('songs').onclick=function(e){var b=e.target.closest('.song'); if(b) location.hash=b.dataset.id;};
+function route(){
+  var id=decodeURIComponent(location.hash.slice(1));
+  if(!id){if(song){stop(); ytDrop(); song=null;} $('play').hidden=true; $('lib').hidden=false; renderLib(); return;}
+  fetch('songs/'+encodeURIComponent(id)+'.json').then(function(r){if(!r.ok) throw 0; return r.json();}).then(function(d){
+    if(song&&song.id!==d.id) ytDrop(); song=d; T=0; secI=0; loopOn=false; playing=false; hudKey='';
+    $('lib').hidden=true; $('play').hidden=false; $('ptitle').textContent=d.title;
+    $('strip').innerHTML=d.sections.map(function(s,i){return '<button type="button" class="sec" data-i="'+i+'" aria-current="false"><i></i>'+esc(s.name)+'</button>';}).join('');
+    paint(); build(); if(S.mode==='yt') ytLoad(); if(S.mode==='step') stepAt(0);
+  }).catch(function(){location.hash=''; $('more').textContent='Não consegui abrir essa música. Confira a internet e tente de novo.';});
+}
+window.addEventListener('hashchange',route);
+fetch('songs/index.json').then(function(r){return r.json();}).then(function(l){LIST=l; route();}).catch(function(){$('songs').textContent='Não consegui carregar as músicas. Confira a internet e abra o app de novo.';});
+</script>
+
+<script>
+// iOS, app na tela inicial com barra de status translúcida: a janela informada é mais curta
+// que a tela (falta a barra de status). Estica o contêiner .app até a altura física.
+(function () {
+  var app = document.querySelector('.app');
+  function fit() {
+    var standalone = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+    var portrait = matchMedia('(orientation: portrait)').matches;
+    var sh = portrait ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height);
+    var ios = 'standalone' in navigator;
+    if (ios && standalone && sh > window.innerHeight + 1) { app.style.bottom = 'auto'; app.style.height = sh + 'px'; }
+    else { app.style.bottom = ''; app.style.height = ''; }
+    window.dispatchEvent(new Event('app-fit'));
+  }
+  fit();
+  window.addEventListener('resize', fit);
+  window.addEventListener('orientationchange', function () { setTimeout(fit, 300); });
+})();
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+}
+</script>
+</body>
+</html>
