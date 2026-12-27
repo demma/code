@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="96" fill="#15171a"/>
+  <g id="art">
+    <rect x="96" y="92" width="58" height="96" rx="12" fill="#ff8a3c"/>
+    <rect x="183" y="150" width="58" height="96" rx="12" fill="#ff8a3c"/>
+    <rect x="270" y="70" width="58" height="128" rx="12" fill="#ff8a3c"/>
+    <rect x="358" y="128" width="58" height="96" rx="12" fill="#4fb3e8"/>
+    <rect x="80" y="268" width="352" height="10" rx="5" fill="#f2c53d"/>
+    <g fill="#f0ece2">
+      <path d="M80 290h82v138a14 14 0 0 1-14 14H94a14 14 0 0 1-14-14z"/>
+      <path d="M170 290h82v138a14 14 0 0 1-14 14h-54a14 14 0 0 1-14-14z"/>
+      <path d="M260 290h82v138a14 14 0 0 1-14 14h-54a14 14 0 0 1-14-14z"/>
+      <path d="M350 290h82v138a14 14 0 0 1-14 14h-54a14 14 0 0 1-14-14z"/>
+    </g>
+    <g fill="#15171a">
+      <path d="M140 290h52v76a8 8 0 0 1-8 8h-36a8 8 0 0 1-8-8z"/>
+      <path d="M230 290h52v76a8 8 0 0 1-8 8h-36a8 8 0 0 1-8-8z"/>
+      <path d="M320 290h52v76a8 8 0 0 1-8 8h-36a8 8 0 0 1-8-8z"/>
+    </g>
+  </g>
+</svg>
